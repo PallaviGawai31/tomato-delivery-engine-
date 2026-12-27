@@ -1,0 +1,26 @@
+<!doctype html>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tomato Live</title>
+<style>body{font-family:system-ui;max-width:32rem;margin:2rem auto;padding:0 1rem}input,button{display:block;width:100%;margin:.4rem 0;padding:.6rem;box-sizing:border-box}</style>
+<div id="root"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
+<script>
+const h = React.createElement, { useState, useEffect } = React;
+function App() {
+  const [id, setId] = useState(''), [token, setToken] = useState(''), [on, setOn] = useState(false), [order, setOrder] = useState(null);
+  useEffect(() => {
+    if (!on) return;
+    const es = new EventSource(`/api/orders/${encodeURIComponent(id)}/track?token=${encodeURIComponent(token)}`);
+    es.addEventListener('update', e => setOrder(JSON.parse(e.data)));
+    return () => es.close();
+  }, [on]);
+  const field = (label, value, set) => h('input', { placeholder: label, value, onChange: e => { set(e.target.value); setOn(false); setOrder(null); } });
+  return h('main', null, h('h1', null, 'Tomato Live tracking'), field('Order ID', id, setId), field('Customer token', token, setToken),
+    h('button', { onClick: () => setOn(true) }, 'Track order'),
+    order && h('section', null, h('h2', null, order.status), h('p', null, 'ETA: ', order.eta_seconds == null ? 'not available' : `${Math.ceil(order.eta_seconds / 60)} min`),
+      h('p', null, 'Rider: ', order.rider_location ? `${order.rider_location.lat}, ${order.rider_location.lng}` : 'not assigned')),
+    h('a', { href: '/docs' }, 'API docs'));
+}
+ReactDOM.createRoot(document.getElementById('root')).render(h(App));
+</script>
